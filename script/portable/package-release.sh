@@ -112,6 +112,10 @@ if [ "$PLATFORM" = linux ]; then
     install -m 755 "$REPO_ROOT/script/portable/install.sh"   "$STAGE/install.sh"
     install -m 755 "$REPO_ROOT/script/portable/uninstall.sh" "$STAGE/uninstall.sh"
     install -m 644 "$REPO_ROOT/app/channels/stable/icon/no-padding/256x256.png" "$STAGE/icon.png"
+elif [ "$PLATFORM" = macos ]; then
+    install -m 755 "$REPO_ROOT/script/portable/install-macos.sh"   "$STAGE/install-macos.sh"
+    install -m 755 "$REPO_ROOT/script/portable/uninstall-macos.sh" "$STAGE/uninstall-macos.sh"
+    install -m 644 "$REPO_ROOT/app/channels/oss/icon/no-padding/512x512.png" "$STAGE/icon.png"
 fi
 
 # Nothing is copied from a developer's own state directories, so there is no

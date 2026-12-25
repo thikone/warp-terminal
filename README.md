@@ -492,7 +492,10 @@ against the linked binary, and the package script reads the tag out of the binar
 rather than taking it as an argument. Artifacts are
 `warp-terminal-<tag>-linux-x64.tar.gz` and `warp-terminal-<tag>-macos-arm64.tar.gz`,
 each holding the binary, a `data/` marker, and on Linux an optional `install.sh`
-that adds a desktop entry and icon under `$HOME`.
+that adds a desktop entry and icon under `$HOME`. On macOS the optional
+`install-macos.sh` puts a `Warp.app` in `/Applications` (or `--dir <folder>`), and
+`uninstall-macos.sh` removes it. The installed app uses the normal per-user locations
+rather than `data/`, and existing portable settings and history are not carried over.
 
 Three differences from the Windows build, all deliberate:
 
@@ -506,7 +509,7 @@ Three differences from the Windows build, all deliberate:
 - **macOS binaries are ad-hoc codesigned** (`codesign --sign -`). An unsigned arm64
   Mach-O is killed by the kernel, so this is required rather than cosmetic. Only the
   binary is signed and no bundle resources are sealed, so the app writing into a
-  sibling `data/` at runtime cannot invalidate the signature. No `.app` is produced:
+  sibling `data/` at runtime cannot invalidate the signature. The build produces no `.app`:
   `app/src/bin/oss.rs` embeds its own `Info.plist` through `embed_plist`, so the bare
   binary already carries `CFBundleIdentifier` and the rest.
 
