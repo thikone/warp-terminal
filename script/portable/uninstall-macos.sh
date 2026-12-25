@@ -25,6 +25,22 @@ done
 
 BUNDLE_ID="dev.warp.WarpOss"
 
+# Whether the app at $DEST is running, including when it was started through a
+# symlinked path. ps rather than pgrep: pgrep hides its own ancestors, so it would
+# miss the very Warp this script is being run from.
+is_running() {
+    local exe
+    while IFS= read -r exe; do
+        case "$exe" in
+            */Warp.app/Contents/MacOS/warp-oss)
+                if [ "$(cd "${exe%/*}" 2>/dev/null && pwd -P)" = "$DEST/Contents/MacOS" ]; then
+                    return 0
+                fi ;;
+        esac
+    done < <(ps -axo comm=)
+    return 1
+}
+
 if [ ! -e "$DEST_DIR/Warp.app" ]; then
     [ "$QUIET" -eq 1 ] || echo "Nothing to remove: no Warp.app in $DEST_DIR."
     exit 0
@@ -37,12 +53,10 @@ if [ "$existing" != "$BUNDLE_ID" ]; then
     exit 1
 fi
 
-# ps rather than pgrep, which hides its own ancestors.
-case "$(ps -axo comm=)" in
-    *"$DEST/Contents/MacOS/warp-oss"*)
-        echo "Warp is running. Quit it, then run this from another terminal, such as Terminal.app." >&2
-        exit 1 ;;
-esac
+if is_running; then
+    echo "Warp is running. Quit it, then run this from another terminal, such as Terminal.app." >&2
+    exit 1
+fi
 
 rm -rf "$DEST"
 

@@ -51,6 +51,22 @@ DEST_DIR="$(cd "$DEST_DIR" && pwd -P)"
 }
 DEST="$DEST_DIR/Warp.app"
 
+# Whether the app at $DEST is running, including when it was started through a
+# symlinked path. ps rather than pgrep: pgrep hides its own ancestors, so it would
+# miss the very Warp this script is being run from.
+is_running() {
+    local exe
+    while IFS= read -r exe; do
+        case "$exe" in
+            */Warp.app/Contents/MacOS/warp-oss)
+                if [ "$(cd "${exe%/*}" 2>/dev/null && pwd -P)" = "$DEST/Contents/MacOS" ]; then
+                    return 0
+                fi ;;
+        esac
+    done < <(ps -axo comm=)
+    return 1
+}
+
 # Upstream's own Warp is also called Warp.app; never replace that one.
 if [ -e "$DEST" ]; then
     existing="$(plutil -extract CFBundleIdentifier raw -o - "$DEST/Contents/Info.plist" 2>/dev/null || true)"
@@ -58,13 +74,10 @@ if [ -e "$DEST" ]; then
         echo "$DEST is a different app (${existing:-unknown}). Use --dir to install elsewhere." >&2
         exit 1
     fi
-    # ps rather than pgrep: pgrep hides its own ancestors, so it would miss the
-    # very Warp this script is being run from.
-    case "$(ps -axo comm=)" in
-        *"$DEST/Contents/MacOS/warp-oss"*)
-            echo "Warp is running. Quit it, then run this from another terminal, such as Terminal.app." >&2
-            exit 1 ;;
-    esac
+    if is_running; then
+        echo "Warp is running. Quit it, then run this from another terminal, such as Terminal.app." >&2
+        exit 1
+    fi
 fi
 
 # Staged on the destination volume so that the final step is a rename, and a
