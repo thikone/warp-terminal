@@ -286,13 +286,13 @@ Clearing a field in the settings page restores its default.
 The tool panel (left panel) had four tabs. The two cloud/AI ones are gone and a
 new one takes their place:
 
-| Tab | Shortcut | Status |
-|---|---|---|
-| Project explorer | `Alt+1` | unchanged |
-| **Session history** | `Alt+2` | **new** |
-| Global search | `Alt+3` | unchanged |
-| ~~Agent conversations~~ | ~~`Alt+2`~~ | removed |
-| ~~Warp Drive~~ | ~~`Alt+4`~~ | removed |
+| Tab | Windows, Linux | macOS | Status |
+|---|---|---|---|
+| Project explorer | `Alt+1` | `Ctrl+1` | unchanged |
+| **Session history** | `Alt+2` | `Ctrl+2` | **new** |
+| Global search | `Alt+3` | `Ctrl+3` | unchanged |
+| ~~Agent conversations~~ | | | removed |
+| ~~Warp Drive~~ | | | removed |
 
 Session history lists the commands run in the active session. Each row is three
 lines — the command, its working directory, then how long it took, its exit code
@@ -324,12 +324,11 @@ reinterpretation, since those status codes overflow `i32`. The cutoff is
 
 Selection is shared with the block list: select in either and the other
 highlights and scrolls to match. Rows use the block list's own modifier rules —
-**Shift-click** extends a range, **Ctrl-click** toggles one in or out, a plain
-click selects one. **Double-click** hands the keyboard to the terminal.
+**Shift-click** extends a range, **Ctrl-click** (**Cmd-click** on macOS) toggles one
+in or out, a plain click selects one. **Double-click** hands the keyboard to the terminal.
 
-Copy and capture shortcuts work while the panel is focused: `Ctrl+Shift+C`,
-`Ctrl+Alt+Shift+C`, `Ctrl+Shift+S` and `Ctrl+Alt+Shift+S`, acting on the shared
-selection. They are registered under the terminal's own binding names, so
+The save and stream shortcuts from section 11 work while the panel is focused, acting
+on the shared selection. They are registered under the terminal's own binding names, so
 Settings → Keyboard Shortcuts shows one row per command, not two.
 
 ### Filtering
@@ -501,15 +500,32 @@ against the linked binary, and the package script reads the tag out of the binar
 rather than taking it as an argument. Artifacts are
 `warp-terminal-<tag>-linux-x64.tar.gz` and `warp-terminal-<tag>-macos-arm64.tar.gz`,
 each holding the binary, a `data/` marker, and on Linux an optional `install.sh`
-that adds a desktop entry and icon under `$HOME`. On macOS the optional
-`install-macos.sh` puts a `Warp.app` in `/Applications` (or `--dir <folder>`), and
+that adds a desktop entry and icon under `$HOME`. The macOS build is for Apple silicon
+only; Intel Macs are not supported.
+
+### macOS app
+
+The optional `install-macos.sh` puts a `Warp.app` in `/Applications` (or `--dir <folder>`), and
 `uninstall-macos.sh` removes it. The installed app uses the normal per-user locations
 rather than `data/`, and existing portable settings and history are not carried over.
+To update, quit Warp and run the new version's `install-macos.sh` from another terminal,
+such as Terminal.app.
+
+The build is not notarized, so macOS blocks a copy that was downloaded with a browser.
+Clear the mark on the unpacked folder before running anything in it:
+
+```bash
+xattr -dr com.apple.quarantine warp-terminal-<tag>-macos-arm64
+```
+
+Without installing, start `warp-oss` from a terminal. Double-clicking it in Finder works
+too, but opens a Terminal window along with it.
 
 The installed app also adds *New Warp Tab Here* and *New Warp Window Here* to Finder's
 context menu (under **Services**), appears in **Open With** for folders, scripts and
 text files, and tells macOS why a program running in Warp may ask for the camera,
-contacts and the like. The bare binary has none of these.
+contacts and the like. The bare binary has none of these. Warp becomes the default for
+file types no other app claims, which can include `.rs` and `.toml`.
 
 By default the app is signed ad hoc, so macOS takes every update for a new app and asks
 for permissions such as Full Disk Access again. Running
@@ -520,7 +536,9 @@ install only; *Always Allow* would let any program you run sign itself as Warp a
 Warp's permissions. The certificate only matters on the Mac that has it and does not
 replace notarization.
 
-Three differences from the Windows build, all deliberate:
+### Differences from the Windows build
+
+Three, all deliberate:
 
 - **No `gui` feature.** `gui = ["voice_input"]` does not gate the GUI front-end, so a
   terminal-only build has no use for it, and leaving it out keeps ALSA off the
@@ -588,6 +606,9 @@ artifact also runs on newer distributions, which the reverse would not.
   code, including the unreachable AI stack. Deleting `app/src/ai` is the only real
   lever.
 - **Unsigned.** SmartScreen will warn on first run of a copy that carries
-  Mark-of-the-Web.
+  Mark-of-the-Web, and macOS blocks a downloaded copy until its quarantine mark is
+  removed (see [macOS app](#macos-app)).
+- **The app icon setting does nothing on macOS.** Settings → Appearance still offers
+  upstream's alternative icons, but the plugin that holds them is not packaged.
 - **Upstream warnings remain** in `crates/warpui_core` (8) and `crates/warp_terminal`
   (1). They predate this fork and were left alone.
