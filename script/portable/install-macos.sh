@@ -231,6 +231,29 @@ if [ -f "$HERE/icon.png" ]; then
     iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/Warp.icns"
     plutil -insert CFBundleIconFile -string Warp "$PLIST"
 fi
+
+# The images for Settings > Appearance > Icon. Warp looks for them in upstream's Dock
+# plugin, and sets the chosen one on the app itself, so it stays after quitting.
+#
+# Unlike upstream, the plugin is not registered in the Info.plist (NSDockTilePlugIn).
+# It reads the choice from the user defaults, but it is stored in settings.toml, so it
+# would always see "default", and it writes a log file to /tmp each time it loads.
+PLUGIN=WarpDockTilePlugin.docktileplugin
+if [ -d "$HERE/$PLUGIN" ]; then
+    mkdir "$APP/Contents/PlugIns"
+    cp -R "$HERE/$PLUGIN" "$APP/Contents/PlugIns/"
+    xattr -dr com.apple.quarantine "$APP/Contents/PlugIns/$PLUGIN" 2>/dev/null || true
+    # Shown when switching back to the default icon, until the next start. icon.png has
+    # no margin, which macOS adds to an app icon but not to an image set later.
+    if [ -f "$HERE/icon.png" ]; then
+        sips -z 412 412 "$HERE/icon.png" --out "$STAGE/default.png" >/dev/null
+        sips --padToHeightWidth 512 512 "$STAGE/default.png" \
+            --out "$APP/Contents/PlugIns/$PLUGIN/Contents/Resources/warp_2.png" >/dev/null
+    fi
+    # Ad hoc is enough here: the signature of the app covers it, and signing it with
+    # the certificate as well would make macOS ask for the key twice.
+    codesign --force --sign - "$APP/Contents/PlugIns/$PLUGIN" 2>/dev/null
+fi
 plutil -lint -s "$PLIST"
 
 # Last, because any later change to the bundle would break the seal.

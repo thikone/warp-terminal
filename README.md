@@ -527,6 +527,12 @@ text files, and tells macOS why a program running in Warp may ask for the camera
 contacts and the like. The bare binary has none of these. Warp becomes the default for
 file types no other app claims, which can include `.rs` and `.toml`.
 
+Upstream's alternative icons in Settings → Appearance work in the installed app only.
+Their images ship in upstream's Dock plugin, which is not registered with the Dock: it
+looks for the choice in the user defaults rather than `settings.toml`, and Warp keeps
+the icon after quitting without it. A custom icon adds a file to `Warp.app`, so
+`codesign --verify --strict` reports it; the app's identity and permissions are unaffected.
+
 By default the app is signed ad hoc, so macOS takes every update for a new app and asks
 for permissions such as Full Disk Access again. Running
 `script/portable/create-signing-identity.sh` once avoids that: it puts a self-made
@@ -608,7 +614,5 @@ artifact also runs on newer distributions, which the reverse would not.
 - **Unsigned.** SmartScreen will warn on first run of a copy that carries
   Mark-of-the-Web, and macOS blocks a downloaded copy until its quarantine mark is
   removed (see [macOS app](#macos-app)).
-- **The app icon setting does nothing on macOS.** Settings → Appearance still offers
-  upstream's alternative icons, but the plugin that holds them is not packaged.
 - **Upstream warnings remain** in `crates/warpui_core` (8) and `crates/warp_terminal`
   (1). They predate this fork and were left alone.

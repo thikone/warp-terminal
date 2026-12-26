@@ -116,6 +116,11 @@ elif [ "$PLATFORM" = macos ]; then
     install -m 755 "$REPO_ROOT/script/portable/install-macos.sh"   "$STAGE/install-macos.sh"
     install -m 755 "$REPO_ROOT/script/portable/uninstall-macos.sh" "$STAGE/uninstall-macos.sh"
     install -m 644 "$REPO_ROOT/app/channels/oss/icon/no-padding/512x512.png" "$STAGE/icon.png"
+    # Built by app/build.rs along with the binary. Holds the images for
+    # Settings > Appearance > Icon; install-macos.sh puts it in the app.
+    PLUGIN="$CARGO_TARGET_DIR/rlto/WarpDockTilePlugin.docktileplugin"
+    [ -d "$PLUGIN" ] || { echo "No Dock plugin at $PLUGIN. Run build-portable.sh first, or pass --build." >&2; exit 1; }
+    cp -R "$PLUGIN" "$STAGE/"
 fi
 
 # Nothing is copied from a developer's own state directories, so there is no
