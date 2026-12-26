@@ -110,8 +110,62 @@ else
     exit 1
 fi
 
+# A Finder service, listed in the context menu of files and folders. $2 is the
+# method it calls in crates/warpui/src/platform/mac/objc/services.m.
+service() {
+    cat <<EOF
+        <dict>
+            <key>NSMenuItem</key><dict><key>default</key><string>$1</string></dict>
+            <key>NSMessage</key><string>$2</string>
+            <key>NSRequiredContext</key><dict><key>NSTextContent</key><string>FilePath</string></dict>
+            <key>NSSendTypes</key><array><string>NSFilenamesPboardType</string><string>public.plain-text</string></array>
+        </dict>
+EOF
+}
+
+# A kind of file Warp can open: name, role, then its type identifiers. Claimed as an
+# alternative: "Open With" lists Warp, and it only becomes the default for types no
+# other app claims specifically, such as .rs or .toml on a Mac without an editor.
+document_type() {
+    printf '        <dict><key>CFBundleTypeName</key><string>%s</string><key>CFBundleTypeRole</key><string>%s</string>' "$1" "$2"
+    printf '<key>LSHandlerRank</key><string>Alternate</string><key>LSItemContentTypes</key><array>'
+    shift 2
+    printf '<string>%s</string>' "$@"
+    printf '</array></dict>\n'
+}
+
+# macOS has no type of its own for many of these, so "All Documents" does not cover
+# them and they have to be claimed by extension.
+SOURCE_EXTENSIONS="
+    c h cc cpp cxx c++ hpp hxx hh h++ m mm cs csx css dart dockerfile
+    containerfile go htm html xhtml java jav js mjs cjs json jsx less lua
+    makefile mk cmake php pl pm py pyi r rb gemspec rs rst sass scss sql
+    swift ts tsx txt vue xml xaml dtd plist yaml yml eyaml eyml toml cfg
+    conf config csv diff env gradle groovy ini log properties svg tex cls
+    lock bat cmd ps1 psd1 psm1 sh bash zsh fish bashrc bash_profile zshrc
+    zshenv profile gitignore gitconfig gitattributes editorconfig hbs
+    handlebars erb tf tfvars proto graphql gql wgsl zig kt kts scala ex exs
+    erl clj cljs coffee fs fsi fsx ml mli vb pug jade ipynb
+"
+source_code_type() {
+    printf '        <dict><key>CFBundleTypeName</key><string>Source Code</string><key>CFBundleTypeRole</key><string>Editor</string>'
+    printf '<key>LSHandlerRank</key><string>Alternate</string><key>CFBundleTypeExtensions</key><array>'
+    # Unquoted on purpose: one <string> per extension.
+    # shellcheck disable=SC2086
+    printf '<string>%s</string>' $SOURCE_EXTENSIONS
+    printf '</array></dict>\n'
+}
+
+# macOS asks on Warp's behalf when a program running in it wants one of these, and
+# refuses or kills the program if the text is missing.
+usage() {
+    printf '    <key>NS%sUsageDescription</key><string>A program in Warp wants %s.</string>\n' "$1" "$2"
+}
+
 # Written out rather than read from the binary: that takes otool, which needs the
-# Xcode command line tools. Keep in step with the plist in app/src/bin/oss.rs.
+# Xcode command line tools. Keep the basics in step with app/src/bin/oss.rs, and
+# the services, document types and usage texts with upstream's script/macos/bundle
+# and script/update_plist.
 cat > "$PLIST" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -132,6 +186,32 @@ cat > "$PLIST" <<EOF
     <key>CFBundleURLTypes</key>
     <array><dict><key>CFBundleURLName</key><string>Custom App</string><key>CFBundleURLSchemes</key><array><string>warposs</string></array></dict></array>
     <key>NSHumanReadableCopyright</key><string>© 2026, Denver Technologies, Inc</string>
+    <key>NSServices</key>
+    <array>
+$(service "New Warp Tab Here" openTab)
+$(service "New Warp Window Here" openWindow)
+    </array>
+    <key>CFBundleDocumentTypes</key>
+    <array>
+$(document_type "Folder" Editor public.folder)
+$(document_type "Terminal shell script" Shell com.apple.terminal.shell-script)
+$(document_type "Unix Executable File" Shell public.unix-executable)
+$(document_type "Markdown File" Editor net.daringfireball.markdown com.unknown.md net.ia.markdown public.markdown)
+$(document_type "Plain Text File" Editor public.plain-text)
+$(document_type "Source Code File" Editor public.source-code)
+$(source_code_type)
+$(document_type "All Documents" Editor public.data)
+    </array>
+$(usage AppleEvents "to use AppleScript")
+$(usage Camera "to use the camera")
+$(usage Microphone "to use your microphone")
+$(usage Contacts "to use your contacts")
+$(usage Calendars "to use your calendar")
+$(usage CalendarsFullAccess "full access to your calendar")
+$(usage Reminders "to use your reminders")
+$(usage RemindersFullAccess "full access to your reminders")
+$(usage Location "to use your location information")
+$(usage PhotoLibrary "to use your photo library")
 </dict>
 </plist>
 EOF

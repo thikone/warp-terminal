@@ -506,6 +506,11 @@ that adds a desktop entry and icon under `$HOME`. On macOS the optional
 `uninstall-macos.sh` removes it. The installed app uses the normal per-user locations
 rather than `data/`, and existing portable settings and history are not carried over.
 
+The installed app also adds *New Warp Tab Here* and *New Warp Window Here* to Finder's
+context menu (under **Services**), appears in **Open With** for folders, scripts and
+text files, and tells macOS why a program running in Warp may ask for the camera,
+contacts and the like. The bare binary has none of these.
+
 Three differences from the Windows build, all deliberate:
 
 - **No `gui` feature.** `gui = ["voice_input"]` does not gate the GUI front-end, so a
