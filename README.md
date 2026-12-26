@@ -26,7 +26,7 @@ Upstream licensing is unchanged: `warpui_core` and `warpui` are MIT
 | Version | Tagged `…​.terminal_NN` instead of `…​.stable_NN` |
 | File capture | Cloud "Share block/session" replaced by six commands that save or live-stream output to a local file |
 | Tool panel | Agent conversations and Warp Drive tabs removed; a Session history tab added in their place |
-| Menus and shortcuts | AI, Warp Drive and cloud sharing items removed from the macOS menu bar, and their shortcuts and palette commands removed on every platform |
+| Menus and shortcuts | AI, Warp Drive, cloud sharing, account, changelog and community items removed from the macOS menu bar, and their shortcuts and palette commands removed on every platform |
 
 Only the **`warp-oss`** binary is buildable from this tree. The `stable`, `preview`,
 `dev` and `local` binaries call `warp_channel_config::load_config!`, which shells out
@@ -121,6 +121,12 @@ Removed: *What's new*, *Feedback*, *Join our Slack community*, *Sign up*, *Upgra
 The command-palette mirrors of those entries were removed too, from
 `add_overflow_menu_items_as_editable_binding()` in `app/src/workspace/mod.rs` —
 otherwise they stayed reachable by typing.
+
+The macOS menu bar (`app/src/app_menus.rs`) follows the same rule: *Invite People*,
+*View Latest Changelog*, *Privacy Policy*, *Log out*, *Send Feedback*, *GitHub Issues*
+and *Join our Slack community* are gone, and Help keeps only **Warp Documentation**.
+The matching palette commands and the `/changelog` and `/feedback` slash commands went
+with them. The privacy policy is still linked from Settings > Privacy.
 
 ## 5. Onboarding and login bypassed
 

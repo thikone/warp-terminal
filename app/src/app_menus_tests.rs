@@ -43,7 +43,6 @@ fn test_custom_action_shortcuts_have_menu_items() {
     // The flags the menus depend on, as the shipped build sets them.
     let _flags = [
         FeatureFlag::AvatarInTabBar.override_enabled(true),
-        FeatureFlag::Changelog.override_enabled(true),
         FeatureFlag::GlobalSearch.override_enabled(true),
         FeatureFlag::UIZoom.override_enabled(true),
     ];
