@@ -8,10 +8,10 @@ use crate::channel::{Channel, ChannelState};
 use crate::features::FeatureFlag;
 use crate::server::telemetry::ToggleBlockFilterSource;
 use crate::settings_view::flags;
-use crate::terminal::TerminalView;
 use crate::terminal::model::escape_sequences::{self, EscCodes};
 use crate::terminal::model::selection::SelectionDirection;
 use crate::terminal::shared_session::SharedSessionStatus;
+use crate::terminal::{TerminalView, file_capture};
 use crate::util::bindings::{CustomAction, cmd_or_ctrl_shift, is_binding_pty_compliant};
 
 pub const TOGGLE_BLOCK_FILTER_KEYBINDING: &str =
@@ -431,47 +431,51 @@ pub fn init(app: &mut AppContext) {
         // they work straight after a command finishes. Deliberately no
         // BlockSelectionCardinality predicate for that reason.
         //
-        // Only the two output captures carry a default keystroke. The other
-        // four are registered without one so they appear in the keybindings
-        // panel and can be bound by the user; inventing four more default
-        // chords in this range would just collide with existing bindings.
+        // Only the two output captures have a default keystroke, set in
+        // `custom_tag_to_keystroke`. The other four go without so they appear in
+        // the keybindings panel and can be bound by the user; inventing four more
+        // default chords in this range would just collide with existing bindings.
         EditableBinding::new(
             "terminal:save_output_to_file",
-            "Save Output",
+            file_capture::binding_description("Save Output"),
             TerminalAction::SaveOutputToFile,
         )
-        .with_key_binding(cmd_or_ctrl_shift("s"))
+        .with_custom_action(CustomAction::SaveOutputToFile)
         .with_context_predicate(id!("Terminal")),
         EditableBinding::new(
             "terminal:stream_output_to_file",
-            "Stream Output",
+            file_capture::binding_description("Stream Output"),
             TerminalAction::StreamOutputToFile,
         )
-        .with_key_binding("ctrl-alt-shift-S")
+        .with_custom_action(CustomAction::StreamOutputToFile)
         .with_context_predicate(id!("Terminal")),
         EditableBinding::new(
             "terminal:save_block_to_file",
-            "Save Block",
+            file_capture::binding_description("Save Block"),
             TerminalAction::SaveBlockToFile,
         )
+        .with_custom_action(CustomAction::SaveBlockToFile)
         .with_context_predicate(id!("Terminal")),
         EditableBinding::new(
             "terminal:stream_block_to_file",
-            "Stream Block",
+            file_capture::binding_description("Stream Block"),
             TerminalAction::StreamBlockToFile,
         )
+        .with_custom_action(CustomAction::StreamBlockToFile)
         .with_context_predicate(id!("Terminal")),
         EditableBinding::new(
             "terminal:save_session_to_file",
-            "Save Session",
+            file_capture::binding_description("Save Session"),
             TerminalAction::SaveSessionToFile,
         )
+        .with_custom_action(CustomAction::SaveSessionToFile)
         .with_context_predicate(id!("Terminal")),
         EditableBinding::new(
             "terminal:stream_session_to_file",
-            "Stream Session",
+            file_capture::binding_description("Stream Session"),
             TerminalAction::StreamSessionToFile,
         )
+        .with_custom_action(CustomAction::StreamSessionToFile)
         .with_context_predicate(id!("Terminal")),
         EditableBinding::new(
             "terminal:copy",

@@ -223,6 +223,9 @@ write the same content to a local file.
 | Save session to file... | Save Session | Every block in the session | unbound |
 | Stream session to file... | Stream Session | The same, then follows the session across block boundaries | unbound |
 
+On macOS the two keys are `Cmd+S` and `Ctrl+Option+Shift+S`, and all six commands are
+also in the **Tab** menu.
+
 The two keybindings act on the selected block(s) if there is a selection, otherwise on
 the last block. `Stream` degrades to `Save` when nothing is running. With more than one
 block selected the labels pluralise and the session commands are hidden.

@@ -108,6 +108,12 @@ pub enum CustomAction {
     GoToLine,
     ToggleGlobalSearch,
     ToggleSessionHistory,
+    SaveOutputToFile,
+    StreamOutputToFile,
+    SaveBlockToFile,
+    StreamBlockToFile,
+    SaveSessionToFile,
+    StreamSessionToFile,
 }
 
 lazy_static! {
@@ -405,7 +411,13 @@ pub fn custom_tag_to_keystroke(custom: CustomTag) -> Option<Keystroke> {
                 Keystroke::parse("alt-2").ok()
             }
         }
-        CustomAction::NewTerminalTab
+        CustomAction::SaveOutputToFile => Keystroke::parse(cmd_or_ctrl_shift("s")).ok(),
+        CustomAction::StreamOutputToFile => Keystroke::parse("ctrl-alt-shift-S").ok(),
+        CustomAction::SaveBlockToFile
+        | CustomAction::StreamBlockToFile
+        | CustomAction::SaveSessionToFile
+        | CustomAction::StreamSessionToFile
+        | CustomAction::NewTerminalTab
         | CustomAction::NewFile
         | CustomAction::ShowAboutWarp
         | CustomAction::SplitPaneLeft

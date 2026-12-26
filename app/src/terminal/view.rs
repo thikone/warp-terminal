@@ -2951,6 +2951,10 @@ pub struct TerminalView {
     /// block finishes.
     #[cfg(feature = "local_fs")]
     block_capture_stream: Option<file_capture::FileStream>,
+    /// What `block_capture_stream` was asked to write, so that its updates render
+    /// the block the same way: output alone, or the command line as well.
+    #[cfg(feature = "local_fs")]
+    block_capture_request: CaptureRequest,
     /// Open `Stream session to file...` capture. Follows the active block and
     /// crosses block boundaries; lives until the session ends.
     #[cfg(feature = "local_fs")]
@@ -4480,6 +4484,8 @@ impl TerminalView {
             pending_capture_session_name: None,
             #[cfg(feature = "local_fs")]
             block_capture_stream: None,
+            #[cfg(feature = "local_fs")]
+            block_capture_request: CaptureRequest::block_full(true),
             #[cfg(feature = "local_fs")]
             session_capture_stream: None,
             pty_recorder: ctx
@@ -21491,6 +21497,19 @@ impl TerminalView {
     #[cfg(not(feature = "local_fs"))]
     fn capture_to_file(&mut self, _request: CaptureRequest, _ctx: &mut ViewContext<Self>) {}
 
+    /// The block a capture targets when nothing is selected: the last command.
+    ///
+    /// Not simply the active block. As soon as a command finishes that is the
+    /// next, empty prompt, which would save a file holding nothing but `$`.
+    fn default_capture_block_index(model: &TerminalModel) -> BlockIndex {
+        let block_list = model.block_list();
+        block_list
+            .blocks()
+            .iter()
+            .rposition(session_history::is_session_history_command)
+            .map_or_else(|| block_list.active_block_index(), BlockIndex::from)
+    }
+
     /// The block a stream should follow: the running block among the target
     /// blocks, or `None` if none is running.
     ///
@@ -21515,13 +21534,12 @@ impl TerminalView {
             .block_sort_direction();
         let model = self.model.lock();
         let block_list = model.block_list();
-        // Same fallback as `capture_to_file`: no selection means the last block.
         if self.selected_blocks.is_empty() {
-            let active = block_list.active_block_index();
+            let index = Self::default_capture_block_index(&model);
             return block_list
-                .block_at(active)
+                .block_at(index)
                 .is_some_and(|block| block.is_executing())
-                .then_some(active);
+                .then_some(index);
         }
         self.selected_blocks
             .sorted_ranges(sort_direction)
@@ -21863,8 +21881,7 @@ impl TerminalView {
             )
         } else {
             if self.selected_blocks.is_empty() {
-                let active = block_list.active_block_index();
-                let block = block_list.block_at(active);
+                let block = block_list.block_at(Self::default_capture_block_index(&model));
                 (block, block)
             } else {
                 let mut indices: Vec<_> = self
@@ -21907,7 +21924,7 @@ impl TerminalView {
             let request = if is_session {
                 CaptureRequest::session(true)
             } else {
-                CaptureRequest::block_full(true)
+                self.block_capture_request
             };
             let rendered = self.rendered_block_text(index, request, ctx);
             if let Some(stream) = self.capture_stream_mut(is_session)
@@ -21935,7 +21952,7 @@ impl TerminalView {
             .is_some_and(|stream| BlockIndex::from(stream.block_index()) == completed_index)
         {
             let rendered =
-                self.rendered_block_text(completed_index, CaptureRequest::block_full(true), ctx);
+                self.rendered_block_text(completed_index, self.block_capture_request, ctx);
             if let Some(stream) = self.block_capture_stream.as_mut() {
                 let _ = stream.update_tail(&rendered);
             }
@@ -22069,12 +22086,12 @@ impl TerminalView {
         // instant. See the note in `capture_to_file`.
         //
         // The keybindings carry no selection predicate so they work right after a
-        // command finishes; with nothing selected they target the last block.
+        // command finishes; with nothing selected they target the last command.
         let contents = if request.is_session() {
             self.session_contents_as_string(entity, file_capture::BLOCK_SEPARATOR, ctx)
         } else if self.selected_blocks.is_empty() {
-            let active_index = self.model.lock().block_list().active_block_index();
-            self.rendered_block_text(active_index, request, ctx)
+            let block_index = Self::default_capture_block_index(&self.model.lock());
+            self.rendered_block_text(block_index, request, ctx)
         } else {
             self.selected_block_contents_as_string(entity, file_capture::BLOCK_SEPARATOR, ctx)
         };
@@ -22108,6 +22125,7 @@ impl TerminalView {
                     self.session_capture_stream = Some(stream);
                 } else {
                     self.block_capture_stream = Some(stream);
+                    self.block_capture_request = request;
                 }
                 self.show_capture_toast(&path, ctx);
             }

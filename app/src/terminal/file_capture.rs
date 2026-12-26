@@ -29,12 +29,22 @@ use std::io::{Result as IoResult, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
 use chrono::{DateTime, Local};
+use warpui::keymap::BindingDescription;
+
+use crate::util::bindings::MAC_MENUS_CONTEXT;
 
 /// Separator written between blocks in session captures.
 pub const BLOCK_SEPARATOR: &str = "\n";
 
 /// Timestamp format used by the `{timestamp}` and `{finished-timestamp}` tokens.
 const TIMESTAMP_FORMAT: &str = "%Y%m%d%H%M%S";
+
+/// Describes a capture command such as `Save Output`. The macOS menu bar has no
+/// surrounding context to explain it, so there it reads `Save Output to File...`.
+pub fn binding_description(name: &str) -> BindingDescription {
+    BindingDescription::new(name)
+        .with_custom_description(MAC_MENUS_CONTEXT, format!("{name} to File..."))
+}
 
 /// What a capture command covers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

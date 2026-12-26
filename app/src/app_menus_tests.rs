@@ -65,6 +65,17 @@ fn test_custom_action_shortcuts_have_menu_items() {
                 collect_items(&menu.menu_items, &mut items);
             }
 
+            // Four of these have no shortcut, so the check below would not miss them.
+            for name in ["Output", "Block", "Session"] {
+                for verb in ["Save", "Stream"] {
+                    let title = format!("{verb} {name} to File...");
+                    assert!(
+                        items.iter().any(|(item, _)| *item == title),
+                        "`{title}` should be in the menu bar"
+                    );
+                }
+            }
+
             let missing: Vec<_> = all::<CustomAction>()
                 .filter(|action| !ACTIONS_WITHOUT_MENU_ITEM.contains(action))
                 .filter_map(|action| {

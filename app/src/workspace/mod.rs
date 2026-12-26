@@ -50,7 +50,7 @@ use crate::palette::PaletteMode;
 use crate::server::telemetry::PaletteSource;
 use crate::settings_view::{self, SettingsSection, flags};
 use crate::tab::{NewSessionMenuItem, uses_vertical_tabs};
-use crate::terminal::file_capture::CaptureRequest;
+use crate::terminal::file_capture::{self, CaptureRequest};
 use crate::terminal::session_history::SessionHistoryBlockCommand;
 use crate::util::bindings::{self, CustomAction, cmd_or_ctrl_shift, is_binding_pty_compliant};
 use crate::workspace::view::session_history::SessionHistoryAction;
@@ -721,51 +721,57 @@ pub fn init(app: &mut AppContext) {
         .with_context_predicate(id!("SessionHistoryView")),
         EditableBinding::new(
             "terminal:save_output_to_file",
-            "Save Output",
+            file_capture::binding_description("Save Output"),
             SessionHistoryAction::BlockCommand(SessionHistoryBlockCommand::Capture(
                 CaptureRequest::block_output(false),
             )),
         )
+        .with_custom_action(CustomAction::SaveOutputToFile)
         .with_context_predicate(id!("SessionHistoryView")),
         EditableBinding::new(
             "terminal:stream_output_to_file",
-            "Stream Output",
+            file_capture::binding_description("Stream Output"),
             SessionHistoryAction::BlockCommand(SessionHistoryBlockCommand::Capture(
                 CaptureRequest::block_output(true),
             )),
         )
+        .with_custom_action(CustomAction::StreamOutputToFile)
         .with_context_predicate(id!("SessionHistoryView")),
         EditableBinding::new(
             "terminal:save_block_to_file",
-            "Save Block",
+            file_capture::binding_description("Save Block"),
             SessionHistoryAction::BlockCommand(SessionHistoryBlockCommand::Capture(
                 CaptureRequest::block_full(false),
             )),
         )
+        .with_custom_action(CustomAction::SaveBlockToFile)
         .with_context_predicate(id!("SessionHistoryView")),
         EditableBinding::new(
             "terminal:stream_block_to_file",
-            "Stream Block",
+            file_capture::binding_description("Stream Block"),
             SessionHistoryAction::BlockCommand(SessionHistoryBlockCommand::Capture(
                 CaptureRequest::block_full(true),
             )),
         )
+        .with_custom_action(CustomAction::StreamBlockToFile)
         .with_context_predicate(id!("SessionHistoryView")),
         EditableBinding::new(
             "terminal:save_session_to_file",
-            "Save Session",
+            file_capture::binding_description("Save Session"),
             SessionHistoryAction::BlockCommand(SessionHistoryBlockCommand::Capture(
                 CaptureRequest::session(false),
             )),
         )
+        .with_custom_action(CustomAction::SaveSessionToFile)
         .with_context_predicate(id!("SessionHistoryView")),
         EditableBinding::new(
             "terminal:stream_session_to_file",
-            "Stream Session",
+            file_capture::binding_description("Stream Session"),
             SessionHistoryAction::BlockCommand(SessionHistoryBlockCommand::Capture(
                 CaptureRequest::session(true),
             )),
         )
+        .with_custom_action(CustomAction::StreamSessionToFile)
         .with_context_predicate(id!("SessionHistoryView")),
         EditableBinding::new(
             LEFT_PANEL_SESSION_HISTORY_BINDING_NAME,

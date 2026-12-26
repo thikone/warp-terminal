@@ -9064,3 +9064,78 @@ fn send_review_comments_to_warp_tui_writes_prompt_to_pty() {
         );
     });
 }
+
+/// With nothing selected, captures target the last command, not the empty prompt
+/// that becomes the active block as soon as that command finishes.
+#[test]
+fn file_capture_without_selection_targets_last_command() {
+    App::test((), |mut app| async move {
+        initialize_app_for_terminal_view(&mut app);
+        let terminal = add_window_with_terminal(&mut app, None);
+
+        terminal.update(&mut app, |view, ctx| {
+            view.model.lock().simulate_block("ls", "file.txt");
+            assert!(view.selected_blocks.is_empty());
+
+            let index = TerminalView::default_capture_block_index(&view.model.lock());
+            assert_ne!(index, view.model.lock().block_list().active_block_index());
+
+            let save = CaptureRequest::block_output(false);
+            assert!(
+                view.rendered_block_text(index, save, ctx)
+                    .contains("file.txt")
+            );
+            assert!(view.capture_filename(save, ctx).starts_with("ls_"));
+
+            // Nothing is running, so streaming falls back to a plain save.
+            let stream = CaptureRequest::block_output(true);
+            assert_eq!(view.streaming_target_block_index(stream, ctx), None);
+
+            // While a command runs, it is the target.
+            view.model
+                .lock()
+                .simulate_long_running_block("long-command", "output");
+            let active = view.model.lock().block_list().active_block_index();
+            assert_eq!(view.streaming_target_block_index(stream, ctx), Some(active));
+        });
+    });
+}
+
+/// Updates must keep to what the stream was started with. They once rendered the
+/// whole block, which put the command line into "Stream Output" files.
+#[test]
+fn streamed_output_leaves_out_the_command() {
+    App::test((), |mut app| async move {
+        initialize_app_for_terminal_view(&mut app);
+        app.add_singleton_model(|_| ToastStack);
+        let terminal = add_window_with_terminal(&mut app, None);
+        let dir = tempfile::tempdir().expect("temp dir");
+
+        for (request, has_command) in [
+            (CaptureRequest::block_output(true), false),
+            (CaptureRequest::block_full(true), true),
+        ] {
+            let path = dir.path().join(format!("{has_command}.log"));
+            let block_index = terminal.update(&mut app, |view, ctx| {
+                view.model
+                    .lock()
+                    .simulate_long_running_block("long-command", "output");
+                view.finish_capture(path.clone(), request, ctx);
+                assert!(view.block_capture_stream.is_some());
+                view.pump_file_captures(ctx);
+                view.model.lock().block_list().active_block_index()
+            });
+            let read = || std::fs::read_to_string(&path).expect("capture file");
+            assert!(read().contains("output"));
+            assert_eq!(read().contains("long-command"), has_command);
+
+            terminal.update(&mut app, |view, ctx| {
+                view.on_block_completed_for_captures(block_index, ctx);
+                assert!(view.block_capture_stream.is_none());
+                view.model.lock().finish_block();
+            });
+            assert!(read().contains("output"));
+            assert_eq!(read().contains("long-command"), has_command);
+        }
+    });
+}
