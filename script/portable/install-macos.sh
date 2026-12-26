@@ -12,20 +12,23 @@
 #
 # Run uninstall-macos.sh to reverse it.
 #
-# Usage: ./install-macos.sh [--dir <folder>] [--quiet]
+# Usage: ./install-macos.sh [--dir <folder>] [--quiet] [--adhoc]
 #
 #   --dir     where to put Warp.app, default /Applications
+#   --adhoc   do not sign with "Warp Local Signing", even if this Mac has it
 
 set -euo pipefail
 
 DEST_DIR="/Applications"
 QUIET=0
+ADHOC=0
 
 while [ $# -gt 0 ]; do
     case "$1" in
         --dir)     DEST_DIR="${2:?--dir needs a value}"; shift 2 ;;
         --quiet)   QUIET=1; shift ;;
-        -h|--help) sed -n '3,17p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        --adhoc)   ADHOC=1; shift ;;
+        -h|--help) sed -n '3,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *)         echo "Unknown argument: $1" >&2; exit 2 ;;
     esac
 done
@@ -231,7 +234,27 @@ fi
 plutil -lint -s "$PLIST"
 
 # Last, because any later change to the bundle would break the seal.
-codesign --force --sign - "$APP" 2>/dev/null
+#
+# Ad hoc, macOS knows the app by the hash of this exact build and forgets its
+# permissions at the next one. With the certificate from create-signing-identity.sh
+# it goes by bundle ID and certificate, which stay the same.
+SIGN_NAME="Warp Local Signing"
+IDENTITY=""
+[ "$ADHOC" -eq 1 ] || IDENTITY="$(security find-identity -p codesigning | awk -v name="\"$SIGN_NAME\"" 'index($0, name) && !n++ { print $2 }')"
+if [ -n "$IDENTITY" ]; then
+    # Not falling back to ad hoc on failure: that would quietly drop the permissions.
+    output="$(codesign --force --sign "$IDENTITY" --timestamp=none "$APP" 2>&1)" || {
+        printf '%s\n' "$output" >&2
+        echo "Could not sign with \"$SIGN_NAME\". Nothing was changed." >&2
+        echo "If macOS asked to use the key, allow it. Over SSH, the keychain may be locked." >&2
+        echo "Use --adhoc to install without it; macOS then asks for permissions again." >&2
+        exit 1
+    }
+    SIGNED="with \"$SIGN_NAME\""
+else
+    codesign --force --sign - "$APP" 2>/dev/null
+    SIGNED="ad hoc, so macOS asks for permissions again after each update"
+fi
 codesign --verify --strict "$APP"
 
 [ ! -e "$DEST" ] || mv "$DEST" "$STAGE/previous.app"
@@ -240,6 +263,7 @@ mv "$APP" "$DEST"
 if [ "$QUIET" -eq 0 ]; then
     echo "Installed $TAG"
     echo "  app        $DEST"
+    echo "  signed     $SIGNED"
     echo "  history    $HOME/Library/Application Support/$BUNDLE_ID"
     echo
     echo "To keep it in the Dock: open it, right-click its Dock icon, Options > Keep in Dock."

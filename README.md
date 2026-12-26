@@ -511,6 +511,15 @@ context menu (under **Services**), appears in **Open With** for folders, scripts
 text files, and tells macOS why a program running in Warp may ask for the camera,
 contacts and the like. The bare binary has none of these.
 
+By default the app is signed ad hoc, so macOS takes every update for a new app and asks
+for permissions such as Full Disk Access again. Running
+`script/portable/create-signing-identity.sh` once avoids that: it puts a self-made
+certificate, *Warp Local Signing*, in the login keychain, and `install-macos.sh` signs
+with it from then on. macOS asks before `codesign` uses the key. *Allow* covers that
+install only; *Always Allow* would let any program you run sign itself as Warp and get
+Warp's permissions. The certificate only matters on the Mac that has it and does not
+replace notarization.
+
 Three differences from the Windows build, all deliberate:
 
 - **No `gui` feature.** `gui = ["voice_input"]` does not gate the GUI front-end, so a
